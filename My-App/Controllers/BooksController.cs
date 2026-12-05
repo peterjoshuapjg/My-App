@@ -83,7 +83,25 @@ namespace My_App.Controllers
                 return CreatedAtAction(nameof(GetAll), new { }, book);
             }
         }
+        [HttpPatch("{id:int}/borrow")]
+        public IActionResult Borrow(int id, [FromBody] BorrowInput? input)
+        {
+            lock (_store.Sync)
+            {
+                var i = _store.Books.FindIndex(b => b.Id == id);
+                if (i == -1) return BookNotFound();
 
+                if (_store.Books[i].IsBorrowed)
+                    return BadRequest(new ErrorResponse("Book is already borrowed"));
+                if (Blank(input?.BorrowerName))
+                    return BadRequest(new ErrorResponse("borrowerName is required"));
+
+                var updated = _store.Books[i] with { IsBorrowed = true, BorrowerName = input!.BorrowerName!.Trim() };
+                _store.Books[i] = updated;
+                _store.Save();
+                return Ok(updated);
+            }
+        }
         // PUT api/<BooksController>/5
         [HttpPut("{id}")]
         public void Put(int id, [FromBody] string value)
