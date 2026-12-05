@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using My_App.Models;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -8,18 +9,34 @@ namespace My_App.Controllers
     [ApiController]
     public class BooksController : ControllerBase
     {
-        // GET: api/<BooksController>
+        private readonly BookStore _store;
+
+        public BooksController(BookStore store) => _store = store;
+
+        private static bool Blank(string? s) => string.IsNullOrWhiteSpace(s);
+
+        private NotFoundObjectResult BookNotFound() => NotFound(new ErrorResponse("Book not found"));
+
+        // 1. GET /api/books -> 200 Book[]
+
         [HttpGet]
-        public IEnumerable<string> Get()
+
+        public ActionResult<IEnumerable<Book>> GetAll()
+
         {
-            return new string[] { "value1", "value2" };
+
+            lock (_store.Sync)
+
+                return Ok(_store.Books.ToList());
+
         }
+
 
         // GET api/<BooksController>/5
         [HttpGet("{id}")]
         public string Get(int id)
         {
-            return "value";
+            return Ok();
         }
 
         // POST api/<BooksController>
