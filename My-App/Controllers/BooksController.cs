@@ -31,6 +31,27 @@ namespace My_App.Controllers
 
         }
 
+        [HttpGet("search")]
+        public ActionResult<IEnumerable<Book>> Search([FromQuery] string? query, [FromQuery] string? genre)
+        {
+            var q = query?.Trim();
+            var g = genre?.Trim();
+
+            lock (_store.Sync)
+            {
+                IEnumerable<Book> result = _store.Books;
+
+                if (!string.IsNullOrEmpty(q))
+                    result = result.Where(b =>
+                        b.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                        b.Author.Contains(q, StringComparison.OrdinalIgnoreCase));
+
+                if (!string.IsNullOrEmpty(g) && !g.Equals("All", StringComparison.OrdinalIgnoreCase))
+                    result = result.Where(b => b.Genre == g);
+
+                return Ok(result.ToList());
+            }
+        }
 
         // GET api/<BooksController>/5
         [HttpGet("{id}")]
