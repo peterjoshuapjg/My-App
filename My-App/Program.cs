@@ -1,25 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using My_App.Models;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// BookStore is the DbContext (SQLite file: library.db)
+builder.Services.AddDbContext<BookStore>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=library.db"));
 
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy => policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Creates library.db with the Books table and the 6 seed books on first run
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    scope.ServiceProvider.GetRequiredService<BookStore>().Database.EnsureCreated();
 }
 
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
+app.UseCors();
 app.MapControllers();
 
-app.Run();
+// HTTP only, same port the React app expects: http://localhost:8000/api
+app.Run("http://localhost:8000");

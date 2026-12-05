@@ -1,9 +1,9 @@
-﻿namespace My_App.Models
+﻿namespace My_App.Models;
+
+// POST /api/books
+public class AddBookRequest
 {
-    public class AddBookRequest
-    {
-        public string? Title { get; set; }
-        public string? Author { get; set; }
-        public string? Genre { get; set; }
-    }
+    public string? Title { get; set; }
+    public string? Author { get; set; }
+    public string? Genre { get; set; }
 }
