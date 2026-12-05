@@ -53,12 +53,6 @@ namespace My_App.Controllers
             }
         }
 
-        // GET api/<BooksController>/5
-        [HttpGet("{id}")]
-        public string Get(int id)
-        {
-            return Ok();
-        }
 
         // POST api/<BooksController>
         [HttpPost]
@@ -102,16 +96,62 @@ namespace My_App.Controllers
                 return Ok(updated);
             }
         }
-        // PUT api/<BooksController>/5
-        [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
+        [HttpPatch("{id:int}/return")]
+        public IActionResult Return(int id)
         {
+            lock (_store.Sync)
+            {
+                var i = _store.Books.FindIndex(b => b.Id == id);
+                if (i == -1) return BookNotFound();
+
+                var updated = _store.Books[i] with { IsBorrowed = false, BorrowerName = null };
+                _store.Books[i] = updated;
+                _store.Save();
+                return Ok(updated);
+            }
         }
 
-        // DELETE api/<BooksController>/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
+        // 6. PUT /api/books/{id} {title,author,genre} -> 200 | 400 | 404
+        [HttpPut("{id:int}")]
+        public IActionResult Update(int id, [FromBody] BookInput? input)
         {
+            lock (_store.Sync)
+            {
+                var i = _store.Books.FindIndex(b => b.Id == id);
+                if (i == -1) return BookNotFound();
+
+                if (Blank(input?.Title)) return BadRequest(new ErrorResponse("title is required"));
+                if (Blank(input?.Author)) return BadRequest(new ErrorResponse("author is required"));
+
+                // Only title/author/genre change; borrow state is preserved.
+                var updated = _store.Books[i] with
+                {
+                    Title = input!.Title!.Trim(),
+                    Author = input.Author!.Trim(),
+                    Genre = Blank(input.Genre) ? "" : input.Genre!.Trim()
+                };
+                _store.Books[i] = updated;
+                _store.Save();
+                return Ok(updated);
+            }
+        }
+
+        // 7. DELETE /api/books/{id} -> 204 | 400 if borrowed | 404
+        [HttpDelete("{id:int}")]
+        public IActionResult Delete(int id)
+        {
+            lock (_store.Sync)
+            {
+                var i = _store.Books.FindIndex(b => b.Id == id);
+                if (i == -1) return BookNotFound();
+
+                if (_store.Books[i].IsBorrowed)
+                    return BadRequest(new ErrorResponse("Cannot delete a borrowed book"));
+
+                _store.Books.RemoveAt(i);
+                _store.Save();
+                return NoContent();
+            }
         }
     }
 }
