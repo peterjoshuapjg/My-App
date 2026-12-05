@@ -62,8 +62,26 @@ namespace My_App.Controllers
 
         // POST api/<BooksController>
         [HttpPost]
-        public void Post([FromBody] string value)
+        public IActionResult Create([FromBody] BookInput? input)
         {
+            if (Blank(input?.Title)) return BadRequest(new ErrorResponse("title is required"));
+            if (Blank(input?.Author)) return BadRequest(new ErrorResponse("author is required"));
+
+            lock (_store.Sync)
+            {
+                var book = new Book(
+                    _store.NextId(),
+                    input!.Title!.Trim(),
+                    input.Author!.Trim(),
+                    Blank(input.Genre) ? "" : input.Genre!.Trim(),
+                    IsBorrowed: false,
+                    BorrowerName: null);
+
+                _store.Books.Add(book);
+                _store.Save();
+
+                return CreatedAtAction(nameof(GetAll), new { }, book);
+            }
         }
 
         // PUT api/<BooksController>/5
